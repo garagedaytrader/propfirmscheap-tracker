@@ -1,0 +1,20 @@
+databases:
+  - name: propfirmscheap-tracker-db
+    databaseName: pfc_tracker
+    user: pfc_tracker
+
+services:
+  - type: web
+    name: propfirmscheap-tracker
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: propfirmscheap-tracker-db
+          property: connectionString
