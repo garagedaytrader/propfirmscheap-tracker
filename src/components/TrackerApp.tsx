@@ -73,11 +73,6 @@ export function TrackerApp() {
   const [ownerExportCode, setOwnerExportCode] = useState("");
   const [ownerExportError, setOwnerExportError] = useState("");
   const [ownerExportBusy, setOwnerExportBusy] = useState(false);
-  const [webhookPingOpen, setWebhookPingOpen] = useState(false);
-  const [webhookPingCode, setWebhookPingCode] = useState("");
-  const [webhookPingError, setWebhookPingError] = useState("");
-  const [webhookPingResult, setWebhookPingResult] = useState("");
-  const [webhookPingBusy, setWebhookPingBusy] = useState(false);
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [nextPassword, setNextPassword] = useState("");
@@ -349,42 +344,6 @@ export function TrackerApp() {
     }
   }
 
-  async function onWebhookPing(event: FormEvent) {
-    event.preventDefault();
-    setWebhookPingBusy(true);
-    setWebhookPingError("");
-    setWebhookPingResult("");
-    try {
-      const response = await fetch("/api/admin/webhook-test", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: {
-          "content-type": "application/json",
-          "X-Owner-Code": webhookPingCode,
-        },
-        body: "{}",
-      });
-      const data = (await response.json().catch(() => ({}))) as {
-        error?: string | null;
-        hasSecret?: boolean;
-        httpStatus?: number | null;
-        ok?: boolean;
-      };
-      if (typeof data.hasSecret === "boolean") {
-        setWebhookPingResult(
-          `hasSecret: ${data.hasSecret ? "yes" : "no"}; httpStatus: ${data.httpStatus ?? "none"}; error: ${data.error || "none"}`,
-        );
-      }
-      if (!response.ok && typeof data.hasSecret !== "boolean") {
-        throw new Error(data.error || "Could not send the sign-up ping.");
-      }
-    } catch (error) {
-      setWebhookPingError(error instanceof Error ? error.message : "Could not send the sign-up ping.");
-    } finally {
-      setWebhookPingBusy(false);
-    }
-  }
-
   async function downloadMemberEmails(event: FormEvent) {
     event.preventDefault();
     setOwnerExportBusy(true);
@@ -570,20 +529,6 @@ export function TrackerApp() {
                 }}
               >
                 Member Emails (CSV)
-              </button>
-            )}
-            {user.isOwner && (
-              <button
-                className="btn ghost small"
-                type="button"
-                onClick={() => {
-                  setWebhookPingError("");
-                  setWebhookPingResult("");
-                  setWebhookPingCode("");
-                  setWebhookPingOpen(true);
-                }}
-              >
-                Test Sign-Up Ping
               </button>
             )}
             <button className="btn ghost small" type="button" onClick={() => summary && void downloadNetSheetPdf(summary, user)}>PDF net sheet</button>
@@ -848,39 +793,6 @@ export function TrackerApp() {
                   {ownerExportBusy ? "Checking…" : "Download CSV"}
                 </button>
                 <button className="btn ghost" type="button" onClick={() => setOwnerExportOpen(false)}>Cancel</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-      {webhookPingOpen && (
-        <div className="modal-backdrop" role="presentation" onClick={() => setWebhookPingOpen(false)}>
-          <div
-            className="modal card"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="webhook-ping-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <h2 id="webhook-ping-title">Test sign-up ping</h2>
-            <p className="muted">Send a count-only ping to the signup webhook and show the delivery result.</p>
-            <form className="form" onSubmit={(event) => void onWebhookPing(event)}>
-              <label>Owner code
-                <input
-                  type="password"
-                  autoComplete="off"
-                  value={webhookPingCode}
-                  onChange={(event) => setWebhookPingCode(event.target.value)}
-                  required
-                />
-              </label>
-              {webhookPingError && <div className="error">{webhookPingError}</div>}
-              {webhookPingResult && <div className="ok">{webhookPingResult}</div>}
-              <div className="actions">
-                <button className="btn primary" type="submit" disabled={webhookPingBusy}>
-                  {webhookPingBusy ? "Sending…" : "Send ping"}
-                </button>
-                <button className="btn ghost" type="button" onClick={() => setWebhookPingOpen(false)}>Cancel</button>
               </div>
             </form>
           </div>

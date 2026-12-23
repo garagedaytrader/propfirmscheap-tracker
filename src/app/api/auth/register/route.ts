@@ -2,7 +2,6 @@ import { createSession, findUserByEmail, hashPassword, newId, publicUser, sessio
 import { sql } from "@/lib/db";
 import { assertMutationOrigin, clientIp, jsonError, jsonOk, rateLimit, readJson } from "@/lib/http";
 import { parseDisplayName, parseEmail, parsePassword } from "@/lib/validate";
-import { notifyMemberSignup } from "@/lib/webhook";
 
 export const runtime = "nodejs";
 
@@ -35,24 +34,6 @@ export async function POST(request: Request) {
   } catch {
     return jsonError("An account with that email already exists.", 409);
   }
-
-  const createdRows = await sql<{ created_at: string | Date }>(
-    "select created_at from users where id = $1 limit 1",
-    [userId],
-  );
-  const countRows = await sql<{ n: string | number }>("select count(*) as n from users");
-  const createdAt = createdRows[0]?.created_at;
-  const createdAtIso =
-    createdAt instanceof Date
-      ? createdAt.toISOString()
-      : createdAt
-        ? new Date(createdAt).toISOString()
-        : new Date().toISOString();
-  await notifyMemberSignup({
-    event: "member_signup",
-    createdAt: createdAtIso,
-    totalMembers: Number(countRows[0]?.n ?? 0),
-  });
 
   const token = await createSession(userId);
   const response = jsonOk({

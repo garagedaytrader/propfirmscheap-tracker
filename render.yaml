@@ -20,9 +20,5 @@ services:
           property: connectionString
       - key: OWNER_EMAIL
         value: garagedaytrader@gmail.com
-      - key: SIGNUP_WEBHOOK_URL
-        value: https://api2.cursor.sh/automations/webhook/d57f0c47-afeb-50ed-9292-198c1d1c725e
-      - key: SIGNUP_WEBHOOK_SECRET
-        sync: false
       - key: OWNER_EXPORT_CODE
         sync: false

@@ -2,11 +2,6 @@
   "database": "postgres",
   "secrets": [
     {
-      "name": "SIGNUP_WEBHOOK_SECRET",
-      "optional": true,
-      "description": "Bearer token for the member signup webhook. The live app reads this from the runtime environment."
-    },
-    {
       "name": "OWNER_EXPORT_CODE",
       "optional": false,
       "description": "Private owner code required, with the owner login, before member emails can be downloaded."
