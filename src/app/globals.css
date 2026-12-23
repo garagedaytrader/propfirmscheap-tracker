@@ -96,16 +96,11 @@ button {
   letter-spacing: -.3px;
   white-space: nowrap;
 }
-.logo i {
+.logo img {
   width: 26px;
   height: 26px;
   border-radius: 8px;
-  background: linear-gradient(135deg, var(--green), var(--green2));
-  display: grid;
-  place-items: center;
-  color: #03150b;
-  font-style: normal;
-  font-size: 13px;
+  display: block;
   box-shadow: 0 0 18px var(--glow);
 }
 .logo span, .logo b { color: var(--green); }

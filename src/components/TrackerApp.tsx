@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { FirmCombobox } from "@/components/FirmCombobox";
 import { EXPENSE_CATEGORIES } from "@/lib/firms";
@@ -254,7 +255,7 @@ export function TrackerApp() {
       <>
         <div className="nav-wrap">
           <div className="nav">
-            <div className="logo"><i>%</i> PropFirms<span>Cheap</span><b>.com</b></div>
+            <div className="logo"><Image src="/pfc-logo.png" alt="" width={26} height={26} /> PropFirms<span>Cheap</span><b>.com</b></div>
             <div className="nav-actions">
               <a className="btn ghost small" href="https://propfirmscheap.com" target="_blank" rel="noreferrer">Deals</a>
             </div>
@@ -326,7 +327,7 @@ export function TrackerApp() {
     <>
       <div className="nav-wrap">
         <div className="nav">
-          <div className="logo"><i>%</i> PropFirms<span>Cheap</span><b>.com</b></div>
+          <div className="logo"><Image src="/pfc-logo.png" alt="" width={26} height={26} /> PropFirms<span>Cheap</span><b>.com</b></div>
           <div className="nav-actions">
             <span className="user-chip">{user.displayName || user.email}</span>
             <button className="btn ghost small" type="button" onClick={() => downloadCsv("summary")}>CSV sheet</button>
@@ -344,7 +345,7 @@ export function TrackerApp() {
                 Member Emails (CSV)
               </button>
             )}
-            <button className="btn ghost small" type="button" onClick={() => summary && downloadNetSheetPdf(summary, user)}>PDF net sheet</button>
+            <button className="btn ghost small" type="button" onClick={() => summary && void downloadNetSheetPdf(summary, user)}>PDF net sheet</button>
             <button className="btn primary small" type="button" onClick={() => void onLogout()}>Sign out</button>
           </div>
         </div>

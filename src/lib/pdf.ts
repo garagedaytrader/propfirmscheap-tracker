@@ -10,6 +10,22 @@ function rangeLabel(summary: TrackerSummary): string {
   return `${summary.range.from ?? "Start"} to ${summary.range.to ?? "Today"}`;
 }
 
+async function loadLogoDataUrl(): Promise<string | null> {
+  try {
+    const response = await fetch("/pfc-logo.png");
+    if (!response.ok) return null;
+    const blob = await response.blob();
+    return await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : null);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return null;
+  }
+}
+
 function lastTableY(doc: jsPDF, fallback: number): number {
   return (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? fallback;
 }
@@ -28,26 +44,25 @@ function drawFooter(doc: jsPDF) {
   }
 }
 
-export function buildNetSheetPdf(summary: TrackerSummary, user: PdfUser) {
+export async function buildNetSheetPdf(summary: TrackerSummary, user: PdfUser, logoDataUrl?: string | null) {
   const doc = new jsPDF({ unit: "pt", format: "letter" });
   const width = doc.internal.pageSize.getWidth();
+  const logo = logoDataUrl === undefined ? await loadLogoDataUrl() : logoDataUrl;
 
   doc.setFillColor(6, 8, 10);
   doc.rect(0, 0, width, 92, "F");
-  doc.setFillColor(31, 255, 138);
-  doc.roundedRect(40, 28, 28, 28, 6, 6, "F");
-  doc.setTextColor(3, 21, 11);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(12);
-  doc.text("%", 49, 47);
+  if (logo) {
+    doc.addImage(logo, "PNG", 40, 26, 36, 36);
+  }
 
   doc.setTextColor(242, 246, 244);
+  doc.setFont("helvetica", "bold");
   doc.setFontSize(16);
-  doc.text("PropFirmsCheap.com", 78, 42);
+  doc.text("PropFirmsCheap.com", 86, 42);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(11);
   doc.setTextColor(147, 162, 155);
-  doc.text("Member Prop Firm Expense vs. Withdrawal Net Sheet", 78, 60);
+  doc.text("Member Prop Firm Expense vs. Withdrawal Net Sheet", 86, 60);
 
   doc.setTextColor(20, 24, 22);
   doc.setFont("helvetica", "bold");
@@ -160,7 +175,7 @@ export function buildNetSheetPdf(summary: TrackerSummary, user: PdfUser) {
   return doc;
 }
 
-export function downloadNetSheetPdf(summary: TrackerSummary, user: PdfUser) {
-  const doc = buildNetSheetPdf(summary, user);
+export async function downloadNetSheetPdf(summary: TrackerSummary, user: PdfUser) {
+  const doc = await buildNetSheetPdf(summary, user);
   doc.save(`propfirmscheap-net-sheet-${new Date().toISOString().slice(0, 10)}.pdf`);
 }

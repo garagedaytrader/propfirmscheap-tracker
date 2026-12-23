@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   title: "Prop Firm Expense vs. Withdrawal Tracker | PropFirmsCheap",
   description:
     "Free member tracker for prop firm traders. Log expenses and withdrawals, view live Net P&L by firm, and download your net sheet anytime.",
-  icons: { icon: "/favicon.svg" },
+  icons: { icon: "/pfc-logo.png" },
 };
 
 export default function RootLayout({
