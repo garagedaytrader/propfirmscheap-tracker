@@ -75,6 +75,8 @@ export async function deliverSignupWebhook(
     if (!response.ok) {
       result.error = `Webhook returned HTTP ${response.status}`;
       console.warn(`signup webhook failed with HTTP ${response.status}`);
+    } else {
+      console.warn(`signup webhook delivered with HTTP ${response.status}`);
     }
   } catch (error) {
     const name = error instanceof Error ? error.name : "Error";
