@@ -48,7 +48,7 @@ export async function POST(request: Request) {
       : createdAt
         ? new Date(createdAt).toISOString()
         : new Date().toISOString();
-  void notifyMemberSignup({
+  await notifyMemberSignup({
     event: "member_signup",
     email,
     displayName,

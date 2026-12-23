@@ -10,13 +10,18 @@ export type MemberSignupPayload = {
   totalMembers: number;
 };
 
+function signupWebhookToken(): string {
+  const raw = process.env.SIGNUP_WEBHOOK_SECRET?.trim() ?? "";
+  return raw.replace(/^Bearer\s+/i, "").trim();
+}
+
 export async function notifyMemberSignup(payload: MemberSignupPayload): Promise<void> {
-  const secret = process.env.SIGNUP_WEBHOOK_SECRET?.trim() ?? "";
+  const secret = signupWebhookToken();
   if (!secret) return;
 
   const url = process.env.SIGNUP_WEBHOOK_URL?.trim() || DEFAULT_SIGNUP_WEBHOOK_URL;
   try {
-    await fetch(url, {
+    const response = await fetch(url, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -25,6 +30,9 @@ export async function notifyMemberSignup(payload: MemberSignupPayload): Promise<
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(WEBHOOK_TIMEOUT_MS),
     });
+    if (!response.ok) {
+      console.warn(`signup webhook failed with HTTP ${response.status}`);
+    }
   } catch {
     // Signup must succeed even if the webhook is unset, slow, or unreachable.
   }
