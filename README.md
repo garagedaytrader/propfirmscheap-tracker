@@ -39,6 +39,7 @@ The app declares Postgres in `cursor-app.json`. Publishing it on Grok Build prov
 
 Optional environment:
 
-- `OWNER_EMAIL` defaults to `garagedaytrader@gmail.com`. That signed-in account can download member emails as CSV.
+- `OWNER_EMAIL` defaults to `garagedaytrader@gmail.com`. That signed-in account can download member emails as CSV only after entering `OWNER_EXPORT_CODE`.
+- `OWNER_EXPORT_CODE` is required for the member-email download. Generate or set it in Grok Build App Secrets or as a Render secret (`sync: false`). Never commit the value. The download stays locked if this secret is unset.
 - `SIGNUP_WEBHOOK_SECRET` enables a signup notification POST. Set it in Grok Build App Secrets or as a Render secret (`sync: false`). Never commit the value.
 - `SIGNUP_WEBHOOK_URL` defaults to the PropFirmsCheap signup automation webhook.

@@ -5,6 +5,11 @@
       "name": "SIGNUP_WEBHOOK_SECRET",
       "optional": true,
       "description": "Bearer token for the member signup webhook. Leave unset to skip notifications."
+    },
+    {
+      "name": "OWNER_EXPORT_CODE",
+      "optional": false,
+      "description": "Private owner code required, with the owner login, before member emails can be downloaded."
     }
   ]
 }

@@ -139,6 +139,22 @@ export function isOwnerEmail(email: string): boolean {
   return email.trim().toLowerCase() === ownerEmail();
 }
 
+export function ownerExportCode(): string {
+  return process.env.OWNER_EXPORT_CODE?.trim() ?? "";
+}
+
+export function ownerExportCodeConfigured(): boolean {
+  return ownerExportCode() !== "";
+}
+
+export function ownerExportCodeMatches(provided: string | null): boolean {
+  const expected = ownerExportCode();
+  if (!expected || provided == null) return false;
+  const left = createHash("sha256").update(provided).digest();
+  const right = createHash("sha256").update(expected).digest();
+  return timingSafeEqual(left, right);
+}
+
 export function publicUser(user: AuthUser): PublicUser {
   return {
     id: user.id,

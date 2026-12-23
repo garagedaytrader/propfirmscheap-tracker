@@ -67,6 +67,10 @@ export function TrackerApp() {
   const [formOk, setFormOk] = useState("");
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState<LedgerEntry | null>(null);
+  const [ownerExportOpen, setOwnerExportOpen] = useState(false);
+  const [ownerExportCode, setOwnerExportCode] = useState("");
+  const [ownerExportError, setOwnerExportError] = useState("");
+  const [ownerExportBusy, setOwnerExportBusy] = useState(false);
 
   const loadSummary = useCallback(async () => {
     setLoadError("");
@@ -208,6 +212,35 @@ export function TrackerApp() {
     window.location.href = `/api/export/csv?kind=${kind}&${rangeQuery(preset, from, to)}`;
   }
 
+  async function downloadMemberEmails(event: FormEvent) {
+    event.preventDefault();
+    setOwnerExportBusy(true);
+    setOwnerExportError("");
+    try {
+      const response = await fetch("/api/admin/members/csv", {
+        credentials: "same-origin",
+        headers: { "X-Owner-Code": ownerExportCode },
+      });
+      if (!response.ok) {
+        const data = (await response.json().catch(() => ({}))) as { error?: string };
+        throw new Error(data.error || "Could not download member emails.");
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "propfirmscheap-members.csv";
+      link.click();
+      URL.revokeObjectURL(url);
+      setOwnerExportOpen(false);
+      setOwnerExportCode("");
+    } catch (error) {
+      setOwnerExportError(error instanceof Error ? error.message : "Could not download member emails.");
+    } finally {
+      setOwnerExportBusy(false);
+    }
+  }
+
   if (booting) {
     return (
       <main className="wrap page">
@@ -303,7 +336,9 @@ export function TrackerApp() {
                 className="btn ghost small"
                 type="button"
                 onClick={() => {
-                  window.location.href = "/api/admin/members/csv";
+                  setOwnerExportError("");
+                  setOwnerExportCode("");
+                  setOwnerExportOpen(true);
                 }}
               >
                 Member Emails (CSV)
@@ -506,6 +541,38 @@ export function TrackerApp() {
         )}
         <p className="footer-note">Download your net sheet anytime. Custom firm names stay on your account and work like suggested firms.</p>
       </main>
+      {ownerExportOpen && (
+        <div className="modal-backdrop" role="presentation" onClick={() => setOwnerExportOpen(false)}>
+          <div
+            className="modal card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="owner-export-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2 id="owner-export-title">Member emails</h2>
+            <p className="muted">Enter the private owner code to download the member list.</p>
+            <form className="form" onSubmit={(event) => void downloadMemberEmails(event)}>
+              <label>Owner code
+                <input
+                  type="password"
+                  autoComplete="off"
+                  value={ownerExportCode}
+                  onChange={(event) => setOwnerExportCode(event.target.value)}
+                  required
+                />
+              </label>
+              {ownerExportError && <div className="error">{ownerExportError}</div>}
+              <div className="actions">
+                <button className="btn primary" type="submit" disabled={ownerExportBusy}>
+                  {ownerExportBusy ? "Checking…" : "Download CSV"}
+                </button>
+                <button className="btn ghost" type="button" onClick={() => setOwnerExportOpen(false)}>Cancel</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </>
   );
 }

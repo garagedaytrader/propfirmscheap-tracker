@@ -1,7 +1,12 @@
-import { getRequestUser, isOwnerEmail } from "@/lib/auth";
+import {
+  getRequestUser,
+  isOwnerEmail,
+  ownerExportCodeConfigured,
+  ownerExportCodeMatches,
+} from "@/lib/auth";
 import { toCsv } from "@/lib/csv";
 import { sql } from "@/lib/db";
-import { jsonError } from "@/lib/http";
+import { clientIp, jsonError, rateLimit } from "@/lib/http";
 
 export const runtime = "nodejs";
 
@@ -16,6 +21,15 @@ export async function GET(request: Request) {
   const user = await getRequestUser(request);
   if (!user) return jsonError("Sign in required.", 401);
   if (!isOwnerEmail(user.email)) return jsonError("Forbidden", 403);
+  if (!ownerExportCodeConfigured()) {
+    return jsonError("Owner export is not configured.", 503);
+  }
+  if (!(await rateLimit(`owner-export:${user.id}:${clientIp(request)}`))) {
+    return jsonError("Too many attempts. Try again in a few minutes.", 429);
+  }
+
+  const provided = request.headers.get("x-owner-code");
+  if (!ownerExportCodeMatches(provided)) return jsonError("Forbidden", 403);
 
   const members = await sql<{
     email: string;
