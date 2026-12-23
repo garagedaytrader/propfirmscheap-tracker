@@ -4,8 +4,6 @@ const WEBHOOK_TIMEOUT_MS = 4000;
 
 export type MemberSignupPayload = {
   event: "member_signup";
-  email: string;
-  displayName: string | null;
   createdAt: string;
   totalMembers: number;
 };

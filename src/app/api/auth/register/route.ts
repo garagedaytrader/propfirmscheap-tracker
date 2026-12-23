@@ -50,8 +50,6 @@ export async function POST(request: Request) {
         : new Date().toISOString();
   await notifyMemberSignup({
     event: "member_signup",
-    email,
-    displayName,
     createdAt: createdAtIso,
     totalMembers: Number(countRows[0]?.n ?? 0),
   });
