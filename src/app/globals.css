@@ -103,7 +103,8 @@ button {
   display: block;
   box-shadow: 0 0 18px var(--glow);
 }
-.logo span, .logo b { color: var(--green); }
+.logo .wordmark { display: inline; }
+.logo .wordmark span, .logo .wordmark b { color: var(--green); }
 .nav-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .user-chip {
   color: var(--muted);
