@@ -96,6 +96,22 @@ export async function destroySession(token: string | undefined): Promise<void> {
   await sql("delete from sessions where token_hash = $1", [hashToken(token)]);
 }
 
+export async function clearUserSessions(userId: string): Promise<void> {
+  await sql("delete from sessions where user_id = $1", [userId]);
+}
+
+export function serializeSessionCookie(cookie: ReturnType<typeof sessionCookie>): string {
+  const parts = [
+    `${cookie.name}=${encodeURIComponent(cookie.value)}`,
+    `Path=${cookie.path}`,
+    `Max-Age=${cookie.maxAge}`,
+    "HttpOnly",
+    "SameSite=Lax",
+  ];
+  if (cookie.secure) parts.push("Secure");
+  return parts.join("; ");
+}
+
 export async function userFromToken(token: string | undefined): Promise<AuthUser | null> {
   if (!token) return null;
   const rows = await sql<UserRow>(

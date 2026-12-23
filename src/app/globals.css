@@ -263,6 +263,24 @@ input, select, textarea {
 input:focus, select:focus, textarea:focus { border-color: rgba(31,255,138,.55); box-shadow: 0 0 0 3px rgba(31,255,138,.12); }
 textarea { min-height: 78px; resize: vertical; }
 .hint { color: var(--muted); font-size: 12px; }
+.text-link {
+  appearance: none;
+  -webkit-appearance: none;
+  justify-self: start;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.text-link:hover,
+.text-link:focus-visible {
+  color: var(--green);
+  outline: none;
+}
 .error {
   background: rgba(255,77,77,.1);
   border: 1px solid rgba(255,77,77,.28);

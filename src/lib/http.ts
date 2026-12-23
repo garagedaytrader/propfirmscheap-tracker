@@ -17,7 +17,7 @@ export function clientIp(request: Request): string {
   return request.headers.get("x-real-ip")?.trim() || "unknown";
 }
 
-export async function rateLimit(key: string): Promise<boolean> {
+export async function rateLimit(key: string, max = MAX_ATTEMPTS): Promise<boolean> {
   const resetAt = new Date(Date.now() + WINDOW_MS).toISOString();
   await sql("delete from rate_limits where reset_at < now()");
   const rows = await sql<{ count: number | string }>(
@@ -35,7 +35,7 @@ export async function rateLimit(key: string): Promise<boolean> {
      returning count`,
     [key, resetAt],
   );
-  return Number(rows[0]?.count ?? MAX_ATTEMPTS + 1) <= MAX_ATTEMPTS;
+  return Number(rows[0]?.count ?? max + 1) <= max;
 }
 
 export function assertMutationOrigin(request: Request): Response | null {

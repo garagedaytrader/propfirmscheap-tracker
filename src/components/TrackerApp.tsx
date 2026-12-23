@@ -72,6 +72,19 @@ export function TrackerApp() {
   const [ownerExportCode, setOwnerExportCode] = useState("");
   const [ownerExportError, setOwnerExportError] = useState("");
   const [ownerExportBusy, setOwnerExportBusy] = useState(false);
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [nextPassword, setNextPassword] = useState("");
+  const [changePasswordError, setChangePasswordError] = useState("");
+  const [changePasswordOk, setChangePasswordOk] = useState("");
+  const [changePasswordBusy, setChangePasswordBusy] = useState(false);
+  const [ownerResetOpen, setOwnerResetOpen] = useState(false);
+  const [resetEmail, setResetEmail] = useState("");
+  const [resetOwnerCode, setResetOwnerCode] = useState("");
+  const [resetPassword, setResetPassword] = useState("");
+  const [ownerResetError, setOwnerResetError] = useState("");
+  const [ownerResetOk, setOwnerResetOk] = useState("");
+  const [ownerResetBusy, setOwnerResetBusy] = useState(false);
 
   const loadSummary = useCallback(async () => {
     setLoadError("");
@@ -213,6 +226,49 @@ export function TrackerApp() {
     window.location.href = `/api/export/csv?kind=${kind}&${rangeQuery(preset, from, to)}`;
   }
 
+  async function onChangePassword(event: FormEvent) {
+    event.preventDefault();
+    setChangePasswordBusy(true);
+    setChangePasswordError("");
+    setChangePasswordOk("");
+    try {
+      const data = await api<{ user: User }>("/api/auth/change-password", {
+        method: "POST",
+        body: JSON.stringify({ currentPassword, newPassword: nextPassword }),
+      });
+      setUser(data.user);
+      setCurrentPassword("");
+      setNextPassword("");
+      setChangePasswordOk("Password updated.");
+    } catch (error) {
+      setChangePasswordError(error instanceof Error ? error.message : "Could not change password.");
+    } finally {
+      setChangePasswordBusy(false);
+    }
+  }
+
+  async function onOwnerReset(event: FormEvent) {
+    event.preventDefault();
+    setOwnerResetBusy(true);
+    setOwnerResetError("");
+    setOwnerResetOk("");
+    try {
+      await api("/api/auth/owner-reset", {
+        method: "POST",
+        body: JSON.stringify({ email: resetEmail, ownerCode: resetOwnerCode, newPassword: resetPassword }),
+      });
+      setOwnerResetOk("Password reset. You can log in with the new password.");
+      setResetOwnerCode("");
+      setResetPassword("");
+      setAuthMode("login");
+      setEmail(resetEmail);
+    } catch (error) {
+      setOwnerResetError(error instanceof Error ? error.message : "Could not reset password.");
+    } finally {
+      setOwnerResetBusy(false);
+    }
+  }
+
   async function downloadMemberEmails(event: FormEvent) {
     event.preventDefault();
     setOwnerExportBusy(true);
@@ -311,11 +367,56 @@ export function TrackerApp() {
                   {authBusy ? "Please wait…" : authMode === "signup" ? "Create account" : "Log in"}
                 </button>
                 <p className="hint">Your sheet is saved to your account and available on any device after you log in.</p>
+                <button
+                  className="text-link"
+                  type="button"
+                  onClick={() => {
+                    setOwnerResetError("");
+                    setOwnerResetOk("");
+                    setResetEmail(email);
+                    setOwnerResetOpen(true);
+                  }}
+                >
+                  Owner reset
+                </button>
               </form>
             </div>
           </section>
           <p className="footer-note">PropFirmsCheap.com · Free member tracker · Not financial advice</p>
         </main>
+        {ownerResetOpen && (
+          <div className="modal-backdrop" role="presentation" onClick={() => setOwnerResetOpen(false)}>
+            <div
+              className="modal card"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="owner-reset-title"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <h2 id="owner-reset-title">Owner reset</h2>
+              <p className="muted">Reset a member password with the private owner code.</p>
+              <form className="form" onSubmit={(event) => void onOwnerReset(event)}>
+                <label>Email
+                  <input type="email" required value={resetEmail} onChange={(event) => setResetEmail(event.target.value)} />
+                </label>
+                <label>Owner code
+                  <input type="password" autoComplete="off" required value={resetOwnerCode} onChange={(event) => setResetOwnerCode(event.target.value)} />
+                </label>
+                <label>New password
+                  <input type="password" required minLength={8} value={resetPassword} onChange={(event) => setResetPassword(event.target.value)} />
+                </label>
+                {ownerResetError && <div className="error">{ownerResetError}</div>}
+                {ownerResetOk && <div className="ok">{ownerResetOk}</div>}
+                <div className="actions">
+                  <button className="btn primary" type="submit" disabled={ownerResetBusy}>
+                    {ownerResetBusy ? "Resetting…" : "Reset password"}
+                  </button>
+                  <button className="btn ghost" type="button" onClick={() => setOwnerResetOpen(false)}>Cancel</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
       </>
     );
   }
@@ -346,6 +447,19 @@ export function TrackerApp() {
               </button>
             )}
             <button className="btn ghost small" type="button" onClick={() => summary && void downloadNetSheetPdf(summary, user)}>PDF net sheet</button>
+            <button
+              className="btn ghost small"
+              type="button"
+              onClick={() => {
+                setChangePasswordError("");
+                setChangePasswordOk("");
+                setCurrentPassword("");
+                setNextPassword("");
+                setChangePasswordOpen(true);
+              }}
+            >
+              Change Password
+            </button>
             <button className="btn primary small" type="button" onClick={() => void onLogout()}>Sign out</button>
           </div>
         </div>
@@ -569,6 +683,36 @@ export function TrackerApp() {
                   {ownerExportBusy ? "Checking…" : "Download CSV"}
                 </button>
                 <button className="btn ghost" type="button" onClick={() => setOwnerExportOpen(false)}>Cancel</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {changePasswordOpen && (
+        <div className="modal-backdrop" role="presentation" onClick={() => setChangePasswordOpen(false)}>
+          <div
+            className="modal card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="change-password-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2 id="change-password-title">Change password</h2>
+            <p className="muted">Enter your current password and choose a new one.</p>
+            <form className="form" onSubmit={(event) => void onChangePassword(event)}>
+              <label>Current password
+                <input type="password" required minLength={8} value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} />
+              </label>
+              <label>New password
+                <input type="password" required minLength={8} value={nextPassword} onChange={(event) => setNextPassword(event.target.value)} />
+              </label>
+              {changePasswordError && <div className="error">{changePasswordError}</div>}
+              {changePasswordOk && <div className="ok">{changePasswordOk}</div>}
+              <div className="actions">
+                <button className="btn primary" type="submit" disabled={changePasswordBusy}>
+                  {changePasswordBusy ? "Saving…" : "Update password"}
+                </button>
+                <button className="btn ghost" type="button" onClick={() => setChangePasswordOpen(false)}>Cancel</button>
               </div>
             </form>
           </div>
