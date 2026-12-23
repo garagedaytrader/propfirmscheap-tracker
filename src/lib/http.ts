@@ -13,7 +13,11 @@ export function jsonOk(data: unknown, status = 200): Response {
 
 export function clientIp(request: Request): string {
   const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0]?.trim() || "unknown";
+  if (forwarded) {
+    const hops = forwarded.split(",").map((part) => part.trim()).filter(Boolean);
+    // The hosting proxy appends the real client address after any visitor-supplied hops.
+    return hops[hops.length - 1] || "unknown";
+  }
   return request.headers.get("x-real-ip")?.trim() || "unknown";
 }
 
