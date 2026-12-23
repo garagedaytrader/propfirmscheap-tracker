@@ -30,6 +30,10 @@ function lastTableY(doc: jsPDF, fallback: number): number {
   return (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? fallback;
 }
 
+const FOOTER_DISCLAIMER =
+  "All figures are based solely on user-submitted data. PropFirmsCheap.com makes no representation or warranty as to accuracy or completeness, is not responsible for any errors or omissions, and this sheet is for personal record-keeping only (not tax, legal, or financial advice).";
+const TABLE_BOTTOM_MARGIN = 72;
+
 function drawFooter(doc: jsPDF) {
   const pageCount = doc.getNumberOfPages();
   const width = doc.internal.pageSize.getWidth();
@@ -37,10 +41,13 @@ function drawFooter(doc: jsPDF) {
   for (let i = 1; i <= pageCount; i += 1) {
     doc.setPage(i);
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(9);
+    doc.setFontSize(7);
     doc.setTextColor(120, 130, 126);
-    doc.text("PropFirmsCheap.com  ·  Free member tracker  ·  For personal record-keeping", 40, height - 24);
-    doc.text(`Page ${i} of ${pageCount}`, width - 40, height - 24, { align: "right" });
+    const disclaimerLines = doc.splitTextToSize(FOOTER_DISCLAIMER, width - 80);
+    doc.text(disclaimerLines, 40, height - 46);
+    doc.setFontSize(8);
+    doc.text("PropFirmsCheap.com  ·  Free member tracker", 40, height - 20);
+    doc.text(`Page ${i} of ${pageCount}`, width - 40, height - 20, { align: "right" });
   }
 }
 
@@ -90,7 +97,7 @@ export async function buildNetSheetPdf(summary: TrackerSummary, user: PdfUser, l
     theme: "grid",
     headStyles: { fillColor: [14, 19, 22], textColor: [31, 255, 138] },
     styles: { fontSize: 10, cellPadding: 6 },
-    margin: { left: 40, right: 40, bottom: 48 },
+    margin: { left: 40, right: 40, bottom: TABLE_BOTTOM_MARGIN },
   });
 
   const afterKpis = lastTableY(doc, 280);
@@ -128,7 +135,7 @@ export async function buildNetSheetPdf(summary: TrackerSummary, user: PdfUser, l
     showHead: "everyPage",
     headStyles: { fillColor: [14, 19, 22], textColor: [31, 255, 138] },
     styles: { fontSize: 9, cellPadding: 6 },
-    margin: { left: 40, right: 40, bottom: 48 },
+    margin: { left: 40, right: 40, bottom: TABLE_BOTTOM_MARGIN },
   });
 
   doc.addPage();
@@ -168,7 +175,7 @@ export async function buildNetSheetPdf(summary: TrackerSummary, user: PdfUser, l
       4: { cellWidth: 140 },
       5: { cellWidth: 74, halign: "right" },
     },
-    margin: { left: 40, right: 40, top: 40, bottom: 48 },
+    margin: { left: 40, right: 40, top: 40, bottom: TABLE_BOTTOM_MARGIN },
   });
 
   drawFooter(doc);
