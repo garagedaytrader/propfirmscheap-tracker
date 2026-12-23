@@ -53,6 +53,7 @@ export function TrackerApp() {
   const [authBusy, setAuthBusy] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
 
   const [summary, setSummary] = useState<TrackerSummary | null>(null);
@@ -75,6 +76,7 @@ export function TrackerApp() {
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [nextPassword, setNextPassword] = useState("");
+  const [confirmNextPassword, setConfirmNextPassword] = useState("");
   const [changePasswordError, setChangePasswordError] = useState("");
   const [changePasswordOk, setChangePasswordOk] = useState("");
   const [changePasswordBusy, setChangePasswordBusy] = useState(false);
@@ -82,9 +84,19 @@ export function TrackerApp() {
   const [resetEmail, setResetEmail] = useState("");
   const [resetOwnerCode, setResetOwnerCode] = useState("");
   const [resetPassword, setResetPassword] = useState("");
+  const [confirmResetPassword, setConfirmResetPassword] = useState("");
   const [ownerResetError, setOwnerResetError] = useState("");
   const [ownerResetOk, setOwnerResetOk] = useState("");
   const [ownerResetBusy, setOwnerResetBusy] = useState(false);
+  const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
+  const [deletePassword, setDeletePassword] = useState("");
+  const [deleteAccountError, setDeleteAccountError] = useState("");
+  const [deleteAccountBusy, setDeleteAccountBusy] = useState(false);
+  const [accountDeleted, setAccountDeleted] = useState(false);
+  const [clearEntriesOpen, setClearEntriesOpen] = useState(false);
+  const [clearEntriesPassword, setClearEntriesPassword] = useState("");
+  const [clearEntriesError, setClearEntriesError] = useState("");
+  const [clearEntriesBusy, setClearEntriesBusy] = useState(false);
 
   const loadSummary = useCallback(async () => {
     setLoadError("");
@@ -142,6 +154,11 @@ export function TrackerApp() {
     event.preventDefault();
     setAuthBusy(true);
     setAuthError("");
+    if (authMode === "signup" && password !== confirmPassword) {
+      setAuthError("Passwords do not match");
+      setAuthBusy(false);
+      return;
+    }
     try {
       const path = authMode === "signup" ? "/api/auth/register" : "/api/auth/login";
       const data = await api<{ user: User }>(path, {
@@ -150,6 +167,8 @@ export function TrackerApp() {
       });
       setUser(data.user);
       setPassword("");
+      setConfirmPassword("");
+      setAccountDeleted(false);
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : "Could not sign in.");
     } finally {
@@ -162,6 +181,50 @@ export function TrackerApp() {
     setUser(null);
     setSummary(null);
     setFirmFilter(null);
+  }
+
+  async function onClearEntries(event: FormEvent) {
+    event.preventDefault();
+    setClearEntriesBusy(true);
+    setClearEntriesError("");
+    try {
+      await api("/api/entries/clear", {
+        method: "POST",
+        body: JSON.stringify({ password: clearEntriesPassword }),
+      });
+      setClearEntriesOpen(false);
+      setClearEntriesPassword("");
+      setFirmFilter(null);
+      setEditing(null);
+      await loadSummary();
+    } catch (error) {
+      setClearEntriesError(error instanceof Error ? error.message : "Could not delete entries.");
+    } finally {
+      setClearEntriesBusy(false);
+    }
+  }
+
+  async function onDeleteAccount(event: FormEvent) {
+    event.preventDefault();
+    setDeleteAccountBusy(true);
+    setDeleteAccountError("");
+    try {
+      await api("/api/auth/delete-account", {
+        method: "POST",
+        body: JSON.stringify({ password: deletePassword }),
+      });
+      setDeleteAccountOpen(false);
+      setDeletePassword("");
+      setUser(null);
+      setSummary(null);
+      setFirmFilter(null);
+      setAccountDeleted(true);
+      setAuthMode("login");
+    } catch (error) {
+      setDeleteAccountError(error instanceof Error ? error.message : "Could not delete account.");
+    } finally {
+      setDeleteAccountBusy(false);
+    }
   }
 
   async function onSaveEntry(event: FormEvent) {
@@ -231,6 +294,11 @@ export function TrackerApp() {
     setChangePasswordBusy(true);
     setChangePasswordError("");
     setChangePasswordOk("");
+    if (nextPassword !== confirmNextPassword) {
+      setChangePasswordError("Passwords do not match");
+      setChangePasswordBusy(false);
+      return;
+    }
     try {
       const data = await api<{ user: User }>("/api/auth/change-password", {
         method: "POST",
@@ -239,6 +307,7 @@ export function TrackerApp() {
       setUser(data.user);
       setCurrentPassword("");
       setNextPassword("");
+      setConfirmNextPassword("");
       setChangePasswordOk("Password updated.");
     } catch (error) {
       setChangePasswordError(error instanceof Error ? error.message : "Could not change password.");
@@ -252,6 +321,11 @@ export function TrackerApp() {
     setOwnerResetBusy(true);
     setOwnerResetError("");
     setOwnerResetOk("");
+    if (resetPassword !== confirmResetPassword) {
+      setOwnerResetError("Passwords do not match");
+      setOwnerResetBusy(false);
+      return;
+    }
     try {
       await api("/api/auth/owner-reset", {
         method: "POST",
@@ -260,6 +334,7 @@ export function TrackerApp() {
       setOwnerResetOk("Password reset. You can log in with the new password.");
       setResetOwnerCode("");
       setResetPassword("");
+      setConfirmResetPassword("");
       setAuthMode("login");
       setEmail(resetEmail);
     } catch (error) {
@@ -346,6 +421,7 @@ export function TrackerApp() {
             </div>
 
             <div className="card">
+              {accountDeleted && <div className="ok" style={{ marginBottom: 14 }}>Your account and saved data were permanently deleted.</div>}
               <div className="tabs">
                 <button type="button" className={`tab ${authMode === "signup" ? "active" : ""}`} onClick={() => setAuthMode("signup")}>Create free account</button>
                 <button type="button" className={`tab ${authMode === "login" ? "active" : ""}`} onClick={() => setAuthMode("login")}>Log in</button>
@@ -362,6 +438,11 @@ export function TrackerApp() {
                 <label>Password
                   <input type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters" />
                 </label>
+                {authMode === "signup" && (
+                  <label>Confirm password
+                    <input type="password" required minLength={8} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Re-enter password" />
+                  </label>
+                )}
                 {authError && <div className="error">{authError}</div>}
                 <button className="btn primary block" disabled={authBusy} type="submit">
                   {authBusy ? "Please wait…" : authMode === "signup" ? "Create account" : "Log in"}
@@ -374,6 +455,7 @@ export function TrackerApp() {
                     setOwnerResetError("");
                     setOwnerResetOk("");
                     setResetEmail(email);
+                    setConfirmResetPassword("");
                     setOwnerResetOpen(true);
                   }}
                 >
@@ -404,6 +486,9 @@ export function TrackerApp() {
                 </label>
                 <label>New password
                   <input type="password" required minLength={8} value={resetPassword} onChange={(event) => setResetPassword(event.target.value)} />
+                </label>
+                <label>Confirm new password
+                  <input type="password" required minLength={8} value={confirmResetPassword} onChange={(event) => setConfirmResetPassword(event.target.value)} />
                 </label>
                 {ownerResetError && <div className="error">{ownerResetError}</div>}
                 {ownerResetOk && <div className="ok">{ownerResetOk}</div>}
@@ -455,10 +540,22 @@ export function TrackerApp() {
                 setChangePasswordOk("");
                 setCurrentPassword("");
                 setNextPassword("");
+                setConfirmNextPassword("");
                 setChangePasswordOpen(true);
               }}
             >
               Change Password
+            </button>
+            <button
+              className="btn danger small"
+              type="button"
+              onClick={() => {
+                setDeleteAccountError("");
+                setDeletePassword("");
+                setDeleteAccountOpen(true);
+              }}
+            >
+              Delete Account
             </button>
             <button className="btn primary small" type="button" onClick={() => void onLogout()}>Sign out</button>
           </div>
@@ -616,6 +713,19 @@ export function TrackerApp() {
 
         <div className="section-title">
           <h2>{firmFilter ? "Firm ledger" : "Full ledger"}</h2>
+          {(summary?.totals.entryCount ?? 0) > 0 && (
+            <button
+              className="btn danger small"
+              type="button"
+              onClick={() => {
+                setClearEntriesError("");
+                setClearEntriesPassword("");
+                setClearEntriesOpen(true);
+              }}
+            >
+              Delete all entries
+            </button>
+          )}
         </div>
         {visibleEntries.length === 0 ? (
           <div className="empty">No entries to show.</div>
@@ -706,6 +816,9 @@ export function TrackerApp() {
               <label>New password
                 <input type="password" required minLength={8} value={nextPassword} onChange={(event) => setNextPassword(event.target.value)} />
               </label>
+              <label>Confirm new password
+                <input type="password" required minLength={8} value={confirmNextPassword} onChange={(event) => setConfirmNextPassword(event.target.value)} />
+              </label>
               {changePasswordError && <div className="error">{changePasswordError}</div>}
               {changePasswordOk && <div className="ok">{changePasswordOk}</div>}
               <div className="actions">
@@ -713,6 +826,74 @@ export function TrackerApp() {
                   {changePasswordBusy ? "Saving…" : "Update password"}
                 </button>
                 <button className="btn ghost" type="button" onClick={() => setChangePasswordOpen(false)}>Cancel</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {deleteAccountOpen && (
+        <div className="modal-backdrop" role="presentation" onClick={() => setDeleteAccountOpen(false)}>
+          <div
+            className="modal card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-account-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2 id="delete-account-title">Delete account</h2>
+            <p className="muted">
+              This permanently deletes your account, all saved entries, and custom firms. This cannot be undone.
+            </p>
+            <form className="form" onSubmit={(event) => void onDeleteAccount(event)}>
+              <label>Current password
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  value={deletePassword}
+                  onChange={(event) => setDeletePassword(event.target.value)}
+                />
+              </label>
+              {deleteAccountError && <div className="error">{deleteAccountError}</div>}
+              <div className="actions">
+                <button className="btn danger" type="submit" disabled={deleteAccountBusy}>
+                  {deleteAccountBusy ? "Deleting…" : "Delete account"}
+                </button>
+                <button className="btn ghost" type="button" onClick={() => setDeleteAccountOpen(false)}>Cancel</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {clearEntriesOpen && (
+        <div className="modal-backdrop" role="presentation" onClick={() => setClearEntriesOpen(false)}>
+          <div
+            className="modal card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="clear-entries-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2 id="clear-entries-title">Delete all entries</h2>
+            <p className="muted">
+              This permanently deletes all saved expense and withdrawal entries. This cannot be undone. Your account stays signed in.
+            </p>
+            <form className="form" onSubmit={(event) => void onClearEntries(event)}>
+              <label>Current password
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  value={clearEntriesPassword}
+                  onChange={(event) => setClearEntriesPassword(event.target.value)}
+                />
+              </label>
+              {clearEntriesError && <div className="error">{clearEntriesError}</div>}
+              <div className="actions">
+                <button className="btn danger" type="submit" disabled={clearEntriesBusy}>
+                  {clearEntriesBusy ? "Deleting…" : "Delete all entries"}
+                </button>
+                <button className="btn ghost" type="button" onClick={() => setClearEntriesOpen(false)}>Cancel</button>
               </div>
             </form>
           </div>
