@@ -10,7 +10,25 @@ function rangeLabel(summary: TrackerSummary): string {
   return `${summary.range.from ?? "Start"} to ${summary.range.to ?? "Today"}`;
 }
 
-export function downloadNetSheetPdf(summary: TrackerSummary, user: PdfUser) {
+function lastTableY(doc: jsPDF, fallback: number): number {
+  return (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? fallback;
+}
+
+function drawFooter(doc: jsPDF) {
+  const pageCount = doc.getNumberOfPages();
+  const width = doc.internal.pageSize.getWidth();
+  const height = doc.internal.pageSize.getHeight();
+  for (let i = 1; i <= pageCount; i += 1) {
+    doc.setPage(i);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.setTextColor(120, 130, 126);
+    doc.text("PropFirmsCheap.com  ·  Free member tracker  ·  For personal record-keeping", 40, height - 24);
+    doc.text(`Page ${i} of ${pageCount}`, width - 40, height - 24, { align: "right" });
+  }
+}
+
+export function buildNetSheetPdf(summary: TrackerSummary, user: PdfUser) {
   const doc = new jsPDF({ unit: "pt", format: "letter" });
   const width = doc.internal.pageSize.getWidth();
 
@@ -57,45 +75,92 @@ export function downloadNetSheetPdf(summary: TrackerSummary, user: PdfUser) {
     theme: "grid",
     headStyles: { fillColor: [14, 19, 22], textColor: [31, 255, 138] },
     styles: { fontSize: 10, cellPadding: 6 },
-    margin: { left: 40, right: 40 },
+    margin: { left: 40, right: 40, bottom: 48 },
   });
 
-  const afterKpis = (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 280;
+  const afterKpis = lastTableY(doc, 280);
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(12);
+  doc.setTextColor(20, 24, 22);
+  doc.text("Per-Firm Net Sheet", 40, afterKpis + 28);
 
   autoTable(doc, {
-    startY: afterKpis + 22,
+    startY: afterKpis + 38,
     head: [["Firm", "Expenses", "Withdrawals", "Net P&L", "ROI %", "Entries"]],
-    body: [
-      ...summary.firms.map((firm) => [
-        firm.firmName,
-        formatMoney(firm.expensesCents),
-        formatMoney(firm.withdrawalsCents),
-        formatMoney(firm.netCents),
-        firm.roi,
-        String(firm.entryCount),
-      ]),
-      [
-        "TOTAL",
-        formatMoney(summary.totals.expensesCents),
-        formatMoney(summary.totals.withdrawalsCents),
-        formatMoney(summary.totals.netCents),
-        summary.totals.roi,
-        String(summary.totals.entryCount),
-      ],
-    ],
+    body:
+      summary.firms.length === 0
+        ? [["No firms in this date range.", "", "", "", "", ""]]
+        : [
+            ...summary.firms.map((firm) => [
+              firm.firmName,
+              formatMoney(firm.expensesCents),
+              formatMoney(firm.withdrawalsCents),
+              formatMoney(firm.netCents),
+              firm.roi,
+              String(firm.entryCount),
+            ]),
+            [
+              "TOTAL",
+              formatMoney(summary.totals.expensesCents),
+              formatMoney(summary.totals.withdrawalsCents),
+              formatMoney(summary.totals.netCents),
+              summary.totals.roi,
+              String(summary.totals.entryCount),
+            ],
+          ],
     theme: "striped",
+    showHead: "everyPage",
     headStyles: { fillColor: [14, 19, 22], textColor: [31, 255, 138] },
     styles: { fontSize: 9, cellPadding: 6 },
-    margin: { left: 40, right: 40 },
+    margin: { left: 40, right: 40, bottom: 48 },
   });
 
-  const pageCount = doc.getNumberOfPages();
-  for (let i = 1; i <= pageCount; i += 1) {
-    doc.setPage(i);
-    doc.setFontSize(9);
-    doc.setTextColor(120, 130, 126);
-    doc.text("PropFirmsCheap.com  ·  Free member tracker  ·  For personal record-keeping", 40, doc.internal.pageSize.getHeight() - 24);
-  }
+  doc.addPage();
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(16);
+  doc.setTextColor(20, 24, 22);
+  doc.text("Itemized Ledger", 40, 48);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(10);
+  doc.setTextColor(80, 90, 86);
+  doc.text(`Date range: ${rangeLabel(summary)}`, 40, 66);
+  doc.text(`${summary.entries.length} ${summary.entries.length === 1 ? "entry" : "entries"}`, 40, 80);
 
+  autoTable(doc, {
+    startY: 96,
+    head: [["Date", "Firm", "Type", "Category", "Note", "Amount"]],
+    body:
+      summary.entries.length === 0
+        ? [["—", "No entries in this date range.", "", "", "", ""]]
+        : summary.entries.map((entry) => [
+            entry.occurredOn,
+            entry.firmName,
+            `${entry.kind === "expense" ? "Expense" : "Withdrawal"}${entry.isLumpSum ? " · lump sum" : ""}`,
+            entry.category || "—",
+            entry.note || "—",
+            formatMoney(entry.amountCents),
+          ]),
+    theme: "striped",
+    showHead: "everyPage",
+    headStyles: { fillColor: [14, 19, 22], textColor: [31, 255, 138] },
+    styles: { fontSize: 8, cellPadding: 5, overflow: "linebreak" },
+    columnStyles: {
+      0: { cellWidth: 62 },
+      1: { cellWidth: 100 },
+      2: { cellWidth: 78 },
+      3: { cellWidth: 78 },
+      4: { cellWidth: 140 },
+      5: { cellWidth: 74, halign: "right" },
+    },
+    margin: { left: 40, right: 40, top: 40, bottom: 48 },
+  });
+
+  drawFooter(doc);
+  return doc;
+}
+
+export function downloadNetSheetPdf(summary: TrackerSummary, user: PdfUser) {
+  const doc = buildNetSheetPdf(summary, user);
   doc.save(`propfirmscheap-net-sheet-${new Date().toISOString().slice(0, 10)}.pdf`);
 }

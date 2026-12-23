@@ -7,7 +7,7 @@ import { formatMoney } from "@/lib/money";
 import { downloadNetSheetPdf } from "@/lib/pdf";
 import type { LedgerEntry, TrackerSummary } from "@/lib/summary";
 
-type User = { id: string; email: string; displayName: string | null };
+type User = { id: string; email: string; displayName: string | null; isOwner: boolean };
 type RangePreset = "all" | "ytd" | "month" | "custom";
 type SortKey = "firmName" | "expensesCents" | "withdrawalsCents" | "netCents";
 
@@ -298,6 +298,17 @@ export function TrackerApp() {
             <span className="user-chip">{user.displayName || user.email}</span>
             <button className="btn ghost small" type="button" onClick={() => downloadCsv("summary")}>CSV sheet</button>
             <button className="btn ghost small" type="button" onClick={() => downloadCsv("ledger")}>CSV ledger</button>
+            {user.isOwner && (
+              <button
+                className="btn ghost small"
+                type="button"
+                onClick={() => {
+                  window.location.href = "/api/admin/members/csv";
+                }}
+              >
+                Member Emails (CSV)
+              </button>
+            )}
             <button className="btn ghost small" type="button" onClick={() => summary && downloadNetSheetPdf(summary, user)}>PDF net sheet</button>
             <button className="btn primary small" type="button" onClick={() => void onLogout()}>Sign out</button>
           </div>

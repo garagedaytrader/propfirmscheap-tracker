@@ -1,3 +1,10 @@
 {
-  "database": "postgres"
+  "database": "postgres",
+  "secrets": [
+    {
+      "name": "SIGNUP_WEBHOOK_SECRET",
+      "optional": true,
+      "description": "Bearer token for the member signup webhook. Leave unset to skip notifications."
+    }
+  ]
 }

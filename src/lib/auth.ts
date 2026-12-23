@@ -15,6 +15,10 @@ export type AuthUser = {
   displayName: string | null;
 };
 
+export type PublicUser = AuthUser & {
+  isOwner: boolean;
+};
+
 type UserRow = {
   id: string;
   email: string;
@@ -127,10 +131,19 @@ export async function findUserByEmail(email: string): Promise<UserRow | null> {
   return rows[0] ?? null;
 }
 
-export function publicUser(user: AuthUser) {
+export function ownerEmail(): string {
+  return (process.env.OWNER_EMAIL || "garagedaytrader@gmail.com").trim().toLowerCase();
+}
+
+export function isOwnerEmail(email: string): boolean {
+  return email.trim().toLowerCase() === ownerEmail();
+}
+
+export function publicUser(user: AuthUser): PublicUser {
   return {
     id: user.id,
     email: user.email,
     displayName: user.displayName,
+    isOwner: isOwnerEmail(user.email),
   };
 }

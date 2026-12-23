@@ -36,3 +36,9 @@ This repo includes `render.yaml`. Create a Blueprint from the repo, or create a 
 ## Grok Build
 
 The app declares Postgres in `cursor-app.json`. Publishing it on Grok Build provisions `DATABASE_URL` automatically.
+
+Optional environment:
+
+- `OWNER_EMAIL` defaults to `garagedaytrader@gmail.com`. That signed-in account can download member emails as CSV.
+- `SIGNUP_WEBHOOK_SECRET` enables a signup notification POST. Set it in Grok Build App Secrets or as a Render secret (`sync: false`). Never commit the value.
+- `SIGNUP_WEBHOOK_URL` defaults to the PropFirmsCheap signup automation webhook.

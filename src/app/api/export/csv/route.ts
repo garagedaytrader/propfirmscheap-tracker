@@ -1,19 +1,10 @@
 import { getRequestUser } from "@/lib/auth";
+import { toCsv } from "@/lib/csv";
 import { jsonError } from "@/lib/http";
 import { centsToDollars } from "@/lib/money";
 import { loadTracker, parseRange } from "@/lib/summary";
 
 export const runtime = "nodejs";
-
-function csvEscape(value: string | number | boolean | null): string {
-  const text = value == null ? "" : String(value);
-  if (/[",\n]/.test(text)) return `"${text.replace(/"/g, '""')}"`;
-  return text;
-}
-
-function toCsv(rows: (string | number | boolean | null)[][]): string {
-  return rows.map((row) => row.map(csvEscape).join(",")).join("\n") + "\n";
-}
 
 export async function GET(request: Request) {
   const user = await getRequestUser(request);
