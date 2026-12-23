@@ -4,7 +4,7 @@
     {
       "name": "SIGNUP_WEBHOOK_SECRET",
       "optional": true,
-      "description": "Bearer token for the member signup webhook. Leave unset to skip notifications."
+      "description": "Bearer token for the member signup webhook. The live app reads this from the runtime environment."
     },
     {
       "name": "OWNER_EXPORT_CODE",
