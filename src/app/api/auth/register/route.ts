@@ -9,7 +9,7 @@ export const runtime = "nodejs";
 export async function POST(request: Request) {
   const blocked = assertMutationOrigin(request);
   if (blocked) return blocked;
-  if (!rateLimit(`register:${clientIp(request)}`)) {
+  if (!(await rateLimit(`register:${clientIp(request)}`))) {
     return jsonError("Too many attempts. Try again in a few minutes.", 429);
   }
 

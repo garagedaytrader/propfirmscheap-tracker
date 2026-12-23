@@ -1,6 +1,7 @@
+import { sql } from "./db";
+
 const WINDOW_MS = 15 * 60 * 1000;
 const MAX_ATTEMPTS = 20;
-const attempts = new Map<string, { count: number; resetAt: number }>();
 
 export function jsonError(message: string, status: number): Response {
   return Response.json({ error: message }, { status, headers: { "cache-control": "no-store" } });
@@ -16,16 +17,25 @@ export function clientIp(request: Request): string {
   return request.headers.get("x-real-ip")?.trim() || "unknown";
 }
 
-export function rateLimit(key: string): boolean {
-  const now = Date.now();
-  const current = attempts.get(key);
-  if (!current || current.resetAt < now) {
-    attempts.set(key, { count: 1, resetAt: now + WINDOW_MS });
-    return true;
-  }
-  if (current.count >= MAX_ATTEMPTS) return false;
-  current.count += 1;
-  return true;
+export async function rateLimit(key: string): Promise<boolean> {
+  const resetAt = new Date(Date.now() + WINDOW_MS).toISOString();
+  await sql("delete from rate_limits where reset_at < now()");
+  const rows = await sql<{ count: number | string }>(
+    `insert into rate_limits (key, count, reset_at)
+     values ($1, 1, $2)
+     on conflict (key) do update
+       set count = case
+             when rate_limits.reset_at < now() then 1
+             else rate_limits.count + 1
+           end,
+           reset_at = case
+             when rate_limits.reset_at < now() then excluded.reset_at
+             else rate_limits.reset_at
+           end
+     returning count`,
+    [key, resetAt],
+  );
+  return Number(rows[0]?.count ?? MAX_ATTEMPTS + 1) <= MAX_ATTEMPTS;
 }
 
 export function assertMutationOrigin(request: Request): Response | null {
